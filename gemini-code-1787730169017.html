@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Scrapbook Birthday Card</title>
+    <style>
+        :root {
+            --bg-color: #d7c4a7;
+            --paper-color: #f4ebd9;
+            --accent-color: #8c4333;
+            --text-color: #3d312a;
+            --shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: radial-gradient(#c2af93 1px, transparent 1px);
+            background-size: 20px 20px;
+            font-family: 'Courier New', Courier, monospace;
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: 40px;
+            overflow-x: hidden;
+        }
+
+        /* Card Container & Hinges */
+        .card-container {
+            position: relative;
+            perspective: 1500px;
+            transition: all 0.6s ease;
+        }
+
+        .card {
+            width: 340px;
+            height: 480px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        /* Open State Positioning */
+        .card-container.open {
+            transform: translateX(170px);
+        }
+
+        .card-container.open .card {
+            transform: rotateY(-180deg);
+            cursor: default;
+        }
+
+        /* Card Sides */
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            background-color: var(--paper-color);
+            overflow: hidden;
+            border: 2px solid #b8a68b;
+        }
+
+        /* FRONT COVER */
+        .card-front {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: #ebdcc4;
+            border: 8px solid #f4ebd9;
+        }
+
+        .cover-photo-frame {
+            width: 90%;
+            height: 70%;
+            background: #fff;
+            padding: 10px 10px 30px 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            transform: rotate(-2deg);
+            margin-bottom: 20px;
+        }
+
+        .cover-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border: 1px solid #ddd;
+        }
+
+        .cover-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--accent-color);
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transform: rotate(1deg);
+        }
+
+        .tap-hint {
+            font-size: 0.8rem;
+            color: #776859;
+            margin-top: 5px;
+        }
+
+        /* INSIDE SPREAD */
+        .card-back {
+            transform: rotateY(180deg);
+            display: flex;
+            width: 680px;
+            height: 480px;
+            position: absolute;
+            left: -340px;
+            top: 0;
+            background: transparent;
+            box-shadow: none;
+            border: none;
+        }
+
+        .page {
+            width: 340px;
+            height: 100%;
+            background-color: var(--paper-color);
+            box-shadow: var(--shadow);
+            position: relative;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .page-left {
+            border-radius: 8px 0 0 8px;
+            border-right: 1px solid #d0c2ab;
+            background: #f1e5d1;
+        }
+
+        .page-right {
+            border-radius: 0 8px 8px 0;
+            border-left: 1px solid #d0c2ab;
+            background: #f7efe0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* LEFT PAGE: ENVELOPE & LETTER */
+        .envelope-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .envelope {
+            width: 260px;
+            height: 180px;
+            background: #d4a373;
+            position: absolute;
+            bottom: 40px;
+            border-radius: 4px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            z-index: 2;
+        }
+
+        .envelope::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            border-top: 90px solid #bc8a5f;
+            border-left: 130px solid transparent;
+            border-right: 130px solid transparent;
+            z-index: 3;
+            transform-origin: top;
+        }
+
+        .letter {
+            position: absolute;
+            width: 230px;
+            height: 300px;
+            background: #fff8ec;
+            border: 1px solid #e0d0b8;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            bottom: 60px;
+            z-index: 1;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            overflow: hidden;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        /* Letter Lifted State */
+        .letter.lifted {
+            transform: translateY(-120px) scale(1.1);
+            z-index: 10;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.25);
+        }
+
+        .letter-stamp {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 35px;
+            height: 40px;
+            border: 2px dashed #b5838d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: #b5838d;
+        }
+
+        /* RIGHT PAGE: CAKE & CANDLES */
+        .cake-container {
+            position: relative;
+            width: 240px;
+            height: 240px;
+            margin-top: 40px;
+        }
+
+        .cake-base {
+            width: 100%;
+            height: 100%;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            position: relative;
+        }
+
+        /* Vector Flames Cutout Overlay */
+        .flame-container {
+            position: absolute;
+            top: 45px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 22px;
+            z-index: 5;
+        }
+
+        .flame {
+            width: 16px;
+            height: 26px;
+            background: radial-gradient(ellipse at bottom, #ffea00 0%, #ff6a00 60%, transparent 100%);
+            border-radius: 50% 50% 20% 20%;
+            filter: drop-shadow(0 0 6px #ffae00);
+            transform-origin: bottom center;
+            transition: transform 0.1s ease, opacity 0.4s ease;
+            animation: flicker 0.1s infinite alternate;
+        }
+
+        .flame.out {
+            opacity: 0;
+            transform: scale(0.1);
+            animation: none;
+        }
+
+        @keyframes flicker {
+            0% { transform: scale(1) rotate(-2deg); }
+            100% { transform: scale(1.05) rotate(2deg); }
+        }
+
+        /* Controls & Meter */
+        .controls-panel {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .meter-container {
+            width: 80%;
+            height: 10px;
+            background: #e0d0b8;
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid #b8a68b;
+        }
+
+        .meter-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #81b29a, #e07a5f);
+            transition: width 0.05s ease;
+        }
+
+        .btn {
+            background: var(--accent-color);
+            color: #fff;
+            border: none;
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            font-family: inherit;
+            border-radius: 20px;
+            cursor: pointer;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .btn:hover {
+            background: #703325;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-back {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            z-index: 20;
+            background: #6c757d;
+            display: none;
+        }
+
+        .card-container.open ~ .btn-back {
+            display: block;
+        }
+
+        /* Wish Overlay Message */
+        .wish-message {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.5);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 2px dashed var(--accent-color);
+            text-align: center;
+            font-weight: bold;
+            color: var(--accent-color);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 30;
+        }
+
+        .wish-message.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: auto;
+        }
+
+        /* Canvas Confetti Layer */
+        #confetti-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 25;
+        }
+
+        .note-https {
+            font-size: 0.65rem;
+            color: #888;
+            text-align: center;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <button class="btn btn-back" id="backBtn">← Back to Cover</button>
+
+    <div class="card-container" id="cardContainer">
+        <div class="card" id="card">
+            
+            <!-- FRONT COVER -->
+            <div class="card-face card-front" id="cardCover">
+                <div class="cover-photo-frame">
+                    <!-- Inline Base64 Decorative Cover Graphic -->
+                    <img class="cover-photo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIHZpZXdCb3g9IjAgMCAzMDAgNDAwIj48cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iI2Y0ZWJkOSIvPjcgPGNpcmNsZSBjeD0iMTUwIiBjeT0iMTcwIiByPSI5MCIgZmlsbD0iI2U4ZDdjMSIvPjxwYXRoIGQ9Ik0xNTAgMTIwIEMxNjAgOTAgMjAwIDkwIDIwMCAxMjAgQzIwMCAxNTAgMTUwIDE4MCAxNTAgMjAwIEMxNTAgMTgwIDEwMCAxNTAgMTAwIDEyMCBDMTAwIDkwIDE0MCA5MCAxNTAgMTIwIFoiIGZpbGw9IiM4YzQzMzMiLz48dGV4dCB4PSIxNTAiIHk9IjMwMCIgZm9udC1mYW1pbHk9ImNvdXJpZXIiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiM4YzQzMzMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIj5IQVBQWSBCSVJUSERBWTwvdGV4dD48L3N2Zz4=" alt="Cover Photo">
+                </div>
+                <div class="cover-title">Make a Wish</div>
+                <div class="tap-hint">( Tap to open card )</div>
+            </div>
+
+            <!-- INSIDE TWO-PAGE SPREAD -->
+            <div class="card-face card-back">
+                
+                <!-- LEFT PAGE: LETTER -->
+                <div class="page page-left">
+                    <div class="envelope-wrapper">
+                        <div class="letter" id="letter">
+                            <div class="letter-stamp">HBD</div>
+                            <h3 style="color: var(--accent-color); margin-bottom: 10px;">Dearest Friend,</h3>
+                            <p>May your year ahead be filled with endless joy, massive breakthroughs, brilliant art, and wonderful quiet moments.</p>
+                            <br>
+                            <p>Keep shining brightly!</p>
+                            <br>
+                            <p style="text-align: right; font-weight: bold;">— With Love ❤️</p>
+                        </div>
+                        <div class="envelope"></div>
+                    </div>
+                </div>
+
+                <!-- RIGHT PAGE: CAKE & CANDLES -->
+                <div class="page page-right">
+                    <canvas id="confetti-canvas"></canvas>
+
+                    <div class="cake-container">
+                        <!-- Cutout Flames Base Cake -->
+                        <div class="cake-base" style="background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNDAiIGhlaWdodD0iMjQwIiB2aWV3Qm94PSIwIDAgMjQwIDI0MCI+PHBlcnNwZWN0aXZlPjwvcGVyc3BlY3RpdmU+PHBhdGggZD0iTTIwIDIwMCBMMjIwIDIwMCBMMjAwIDIyMCBMMjAgMjIwIFoiIGZpbGw9IiNkNGEzNzMiLz48cmVjdCB4PSIzMCIgeT0iMTMwIiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjcwIiByeD0iNSIgZmlsbD0iI2Y0YTViOCIvPjxyZWN0IHg9IjQwIiB5PSI4MCIgd2lkdGg9IjE2MCIgaGVpZ2h0PSI1MCIgcng9IjUiIGZpbGw9IiNmOGFkYTIiLz48cGF0aCBkPSJNNDAgODAgQzYwIDkwIDgwIDgwIDEwMCA5MCBDMTIwIDgwIDE0MCA5MCAxNjAgODAgQzE4MCA5MCAyMDAgODAgMjAwIDgwIEwyMDAgOTUgQzE4MCA5NSAxNjAgMTA1IDE0MCA5NSBDMTIwIDEwNSAxMDAgOTUgODAgMTA1IEM2MCA5NSA0MCA5NSA0MCA5NSBaIiBmaWxsPSIjZmZmOGVjIi8+PCEtLSBDYW5kbGVzIC0tPjxyZWN0IHg9Ijc1IiB5PSI2MCIgd2lkdGg9IjYiIGhlaWdodD0iMjAiIGZpbGw9IiM4MWIxOWEiLz48cmVjdCB4PSIxMTciIHk9IjYwIiB3aWR0aD0iNiIgaGVpZ2h0PSIyMCIgZmlsbD0iI2U3NmY1MSIvPjxyZWN0IHg9IjE1OSIgeT0iNjAiIHdpZHRoPSI2IiBoZWlnaHQ9IjIwIiBmaWxsPSIjZjRhNWI4Ii8+PC9zdmc+');">
+                            
+                            <!-- Transparent Flame Elements -->
+                            <div class="flame-container">
+                                <div class="flame" id="flame1"></div>
+                                <div class="flame" id="flame2"></div>
+                                <div class="flame" id="flame3"></div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="controls-panel">
+                        <div class="meter-container" title="Mic Volume Level">
+                            <div class="meter-bar" id="meterBar"></div>
+                        </div>
+                        <button class="btn" id="blowBtn">Hold to Blow Candle 🌬️</button>
+                        <button class="btn" id="relightBtn" style="display: none; background: #e07a5f;">Relight Candles 🕯️</button>
+                        <div class="note-https">Note: Mic blowing requires HTTPS server. Use fallback button if blocked.</div>
+                    </div>
+
+                    <!-- Wish Celebration Overlay -->
+                    <div class="wish-message" id="wishMsg">
+                        ✨ Make a Wish! ✨<br>
+                        <span style="font-size: 0.9rem; color: #555;">May all your dreams come true!</span>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const cardContainer = document.getElementById('cardContainer');
+        const card = document.getElementById('card');
+        const cardCover = document.getElementById('cardCover');
+        const backBtn = document.getElementById('backBtn');
+        const letter = document.getElementById('letter');
+        const flames = [document.getElementById('flame1'), document.getElementById('flame2'), document.getElementById('flame3')];
+        const blowBtn = document.getElementById('blowBtn');
+        const relightBtn = document.getElementById('relightBtn');
+        const meterBar = document.getElementById('meterBar');
+        const wishMsg = document.getElementById('wishMsg');
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let audioCtx, analyser, dataArray, micStream;
+        let isBlowing = false;
+        let blowStartTime = null;
+        let candlesOut = false;
+
+        // 1. OPEN / CLOSE CARD INTERACTION
+        cardCover.addEventListener('click', () => {
+            cardContainer.classList.add('open');
+            initMic(); // Request mic permission on user gesture
+        });
+
+        backBtn.addEventListener('click', () => {
+            cardContainer.classList.remove('open');
+            letter.classList.remove('lifted');
+        });
+
+        // 2. LETTER LIFT INTERACTION
+        letter.addEventListener('click', (e) => {
+            e.stopPropagation();
+            letter.classList.toggle('lifted');
+        });
+
+        // 3. WEB AUDIO API - BLOW DETECTION
+        async function initMic() {
+            if (audioCtx) return;
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                micStream = stream;
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 256;
+                const source = audioCtx.createMediaStreamSource(stream);
+                source.connect(analyser);
+                dataArray = new Uint8Array(analyser.frequencyBinCount);
+                listenToMic();
+            } catch (err) {
+                console.log("Mic access unavailable/blocked. Fallback active.", err);
+            }
+        }
+
+        function listenToMic() {
+            if (candlesOut) return;
+            analyser.getByteFrequencyData(dataArray);
+            
+            // Calculate average volume level
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+                sum += dataArray[i];
+            }
+            let average = sum / dataArray.length;
+            
+            // Normalize for visual meter
+            let val = Math.min(100, Math.max(0, (average - 10) * 2));
+            meterBar.style.width = val + '%';
+
+            // Threshold for blow detection
+            if (val > 45) {
+                processBlowFrame(val);
+            } else if (!isBlowingHandledByButton) {
+                resetBlowState();
+            }
+
+            requestAnimationFrame(listenToMic);
+        }
+
+        function processBlowFrame(intensity) {
+            if (candlesOut) return;
+
+            if (!blowStartTime) blowStartTime = Date.now();
+            let duration = Date.now() - blowStartTime;
+
+            // Bend flames based on intensity
+            let tilt = Math.min(30, intensity * 0.4);
+            flames.forEach(f => {
+                if(!f.classList.contains('out')) {
+                    f.style.transform = `scale(0.9) skewX(${tilt}deg)`;
+                }
+            });
+
+            // If blowing continuously for ~0.5s, extinguish
+            if (duration > 450) {
+                extinguishCandles();
+            }
+        }
+
+        function resetBlowState() {
+            blowStartTime = null;
+            if(!candlesOut) {
+                flames.forEach(f => f.style.transform = '');
+            }
+        }
+
+        // 4. HOLD TO BLOW FALLBACK (BUTTON & SPACEBAR)
+        let isBlowingHandledByButton = false;
+        let buttonBlowInterval;
+
+        function startManualBlow() {
+            if (candlesOut) return;
+            isBlowingHandledByButton = true;
+            let currentVal = 0;
+            buttonBlowInterval = setInterval(() => {
+                currentVal = Math.min(80, currentVal + 15);
+                meterBar.style.width = currentVal + '%';
+                processBlowFrame(currentVal);
+            }, 50);
+        }
+
+        function stopManualBlow() {
+            isBlowingHandledByButton = false;
+            clearInterval(buttonBlowInterval);
+            meterBar.style.width = '0%';
+            resetBlowState();
+        }
+
+        // Button events
+        blowBtn.addEventListener('mousedown', startManualBlow);
+        blowBtn.addEventListener('mouseup', stopManualBlow);
+        blowBtn.addEventListener('mouseleave', stopManualBlow);
+        blowBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startManualBlow(); });
+        blowBtn.addEventListener('touchend', stopManualBlow);
+
+        // Spacebar events
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !e.repeat && cardContainer.classList.contains('open')) {
+                startManualBlow();
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space') {
+                stopManualBlow();
+            }
+        });
+
+        // 5. EXTINGUISH & CELEBRATION
+        function extinguishCandles() {
+            candlesOut = true;
+            flames.forEach(f => f.classList.add('out'));
+            blowBtn.style.display = 'none';
+            relightBtn.style.display = 'inline-block';
+            wishMsg.classList.add('show');
+            triggerConfetti();
+        }
+
+        relightBtn.addEventListener('click', () => {
+            candlesOut = false;
+            flames.forEach(f => {
+                f.classList.remove('out');
+                f.style.transform = '';
+            });
+            wishMsg.classList.remove('show');
+            blowBtn.style.display = 'inline-block';
+            relightBtn.style.display = 'none';
+            if (analyser) listenToMic();
+        });
+
+        // 6. CONFETTI ANIMATION
+        let confettiParticles = [];
+
+        function triggerConfetti() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+            confettiParticles = [];
+
+            const colors = ['#8c4333', '#e07a5f', '#3d405b', '#81b29a', '#f2cc8f'];
+            for (let i = 0; i < 60; i++) {
+                confettiParticles.push({
+                    x: canvas.width / 2,
+                    y: canvas.height / 2,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.8) * 10,
+                    size: Math.random() * 6 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    life: 100
+                });
+            }
+            animateConfetti();
+        }
+
+        function animateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let stillAlive = false;
+
+            confettiParticles.forEach(p => {
+                if (p.life > 0) {
+                    stillAlive = true;
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.2; // gravity
+                    p.life--;
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(p.x, p.y, p.size, p.size);
+                }
+            });
+
+            if (stillAlive) {
+                requestAnimationFrame(animateConfetti);
+            }
+        }
+    </script>
+</body>
+</html>
